@@ -1,0 +1,13 @@
+venv/
+backend/__pycache__/
+backend/.pytest_cache/
+__pycache__/
+*.pyc
+frontend/node_modules/
+frontend/dist/
+.env
+.env.*
+!.env.example
+.pytest_cache/
+
+outputs/*.eml

@@ -1,0 +1,20 @@
+[
+  {
+    "title": "SEBI \u2014 Mutual Funds",
+    "publisher": "Securities and Exchange Board of India",
+    "url": "https://www.sebi.gov.in/",
+    "note": "Find current SEBI mutual fund regulations and circulars relevant to the issue."
+  },
+  {
+    "title": "AMFI \u2014 Investor Education",
+    "publisher": "Association of Mutual Funds in India",
+    "url": "https://www.amfiindia.com/investor-corner/knowledge-center",
+    "note": "Supporting investor education; verify scheme-specific terms against scheme documents."
+  },
+  {
+    "title": "Groww \u2014 Pricing and Charges",
+    "publisher": "Groww",
+    "url": "https://groww.in/pricing",
+    "note": "Check current platform-level pricing and distinguish it from scheme-level charges and statutory levies."
+  }
+]
