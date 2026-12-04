@@ -1,21 +1,105 @@
-import {useState} from 'react';
-const api='/api';
-export default function App(){
- const [file,setFile]=useState(null),[data,setData]=useState(null),[intel,setIntel]=useState(null),[out,setOut]=useState(null),[preview,setPreview]=useState(null),[done,setDone]=useState(null),[email,setEmail]=useState(''),[busy,setBusy]=useState(false),[err,setErr]=useState('');
- async function post(path,body){let r=await fetch(api+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});let d=await r.json();if(!r.ok)throw Error(d.detail||'Request failed');return d}
- async function upload(){if(!file)return;setBusy(true);setErr('');try{let f=new FormData();f.append('file',file);let r=await fetch(api+'/reviews/upload',{method:'POST',body:f});let d=await r.json();if(!r.ok)throw Error(d.detail);setData(d);setIntel(null);setOut(null);setPreview(null);setDone(null)}catch(e){setErr(e.message)}finally{setBusy(false)}}
- async function analyze(){setBusy(true);try{let i=await post('/intelligence',{reviews:data.reviews});setIntel(i);setOut(await post('/outputs',{intelligence:i}))}catch(e){setErr(e.message)}finally{setBusy(false)}}
- async function prepare(){setBusy(true);try{setPreview(await post('/mcp/preview',{intelligence:intel,pulse:out.pulse,explainer:out.explainer,recipient_email:email}))}catch(e){setErr(e.message)}finally{setBusy(false)}}
- async function approve(){if(!confirm('Approve these actions? They append a local Notes entry and create a local email draft. No email will be sent.'))return;setBusy(true);try{setDone(await post('/mcp/execute',{approved:true,intelligence:intel,pulse:out.pulse,explainer:out.explainer,recipient_email:email}))}catch(e){setErr(e.message)}finally{setBusy(false)}}
- return <main><header><b className="mark">G</b><div><h1>Weekly Pulse</h1><small>Groww Mutual Funds Â· Product & Fee Intelligence</small></div><span className="pill">MILESTONE 2</span></header>
- <section className="hero"><small>CUSTOMER VOICE â†’ PRODUCT ACTION</small><h2>Turn public reviews into a clearer product picture.</h2><p>Upload a review CSV, inspect the evidence, generate a weekly pulse and prepare approval-gated outputs.</p></section>
- <section className="card"><label>01 Â· INGEST REVIEWS</label><h3>Upload public review data</h3><p>Use a consistent 8â€“12 week window. Required columns: date and text/review.</p><input type="file" accept=".csv" onChange={e=>setFile(e.target.files[0])}/><button disabled={!file||busy} onClick={upload}>Upload CSV</button>{data&&<p className="ok">Loaded {data.total_count} reviews Â· {data.date_range.start} to {data.date_range.end} Â· {data.rejected_rows} rejected rows</p>}</section>
- {data&&<section className="card"><label>02 Â· REVIEW INTELLIGENCE</label><h3>Analyze customer feedback</h3><p>Keyword-based multi-label baseline. Validate classifications before sharing.</p><button disabled={busy} onClick={analyze}>Analyze reviews</button></section>}
- {intel&&<section className="card"><label>03 Â· INSIGHTS</label><h3>Top themes</h3>{intel.themes.map((t,i)=><div className="theme" key={t.name}><b>{i+1}. {t.name}</b><span>{t.count} mentions Â· {t.share_pct}%</span></div>)}<h3>Verbatim review quotes</h3>{intel.quotes.map((q,i)=><blockquote key={i}>â€œ{q.quote}â€<small>{q.source} Â· {q.date} Â· {q.rating??'N/A'}â˜…</small></blockquote>)}<h3>Fee confusion signal</h3><div className="notice">{intel.identified_fee_issue? <><b>{intel.identified_fee_issue.title}</b><p>{intel.identified_fee_issue.description}</p><small>{intel.identified_fee_issue.affected_mentions} matching reviews Â· IDs: {intel.identified_fee_issue.evidence_review_ids.join(', ')}</small></>:'Insufficient repeated fee evidence. No issue has been asserted.'}</div></section>}
- {out&&<section className="card"><label>04 Â· GENERATED OUTPUTS</label><h3>Weekly Product Pulse</h3><pre>{out.pulse.pulse_markdown}</pre><small className="right">{out.pulse.word_count}/250 words</small><h3>Fee Explainer</h3><ul>{out.explainer.bullets.map((b,i)=><li key={i}>{b}</li>)}</ul><p>Last checked: {out.explainer.last_checked} Â· {out.explainer.evidence_status}</p><h3>Official source references</h3>{out.explainer.source_links.map(s=><p key={s.url}><a href={s.url} target="_blank">{s.title} â†—</a></p>)}</section>}
- {out&&<section className="card"><label>05 Â· MCP REVIEW & APPROVAL</label><h3>Prepare downstream actions</h3><input placeholder="Draft recipient (optional)" value={email} onChange={e=>setEmail(e.target.value)}/><button disabled={busy} onClick={prepare}>Preview actions</button>{preview&&<div className="notice"><b>Approval required</b><p>Queued: append to local Notes and create a local email draft. Email will not be sent.</p><pre>{JSON.stringify(preview.queued_actions,null,2)}</pre><button onClick={approve} disabled={busy}>Approve & execute MCP actions</button></div>}{done&&<p className="ok">Completed: {JSON.stringify(done)}</p>}</section>}
- {err&&<div className="error">{err}</div>}<footer>Evidence-led product intelligence Â· Human approval required Â· Email sending disabled</footer></main>
+import { useMemo, useState } from 'react';
+
+const api = '/api';
+async function request(path, options = {}) {
+  const response = await fetch(api + path, options);
+  const raw = await response.text();
+  let payload = {};
+  try { payload = raw ? JSON.parse(raw) : {}; }
+  catch { throw new Error('The server returned an unreadable response. Check that the backend is running.'); }
+  if (!response.ok) throw new Error(payload.detail || payload.message || ('Request failed (' + response.status + ')'));
+  return payload;
+}
+const jsonPost = (path, body) => request(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+
+function Heading({ eyebrow, title, description, action }) {
+  return <div className="section-heading"><div><div className="eyebrow">{eyebrow}</div><h2>{title}</h2>{description && <p>{description}</p>}</div>{action}</div>;
 }
 
+export default function App() {
+  const [file, setFile] = useState(null), [data, setData] = useState(null), [intel, setIntel] = useState(null);
+  const [out, setOut] = useState(null), [preview, setPreview] = useState(null), [done, setDone] = useState(null);
+  const [email, setEmail] = useState(''), [busy, setBusy] = useState(false), [err, setErr] = useState('');
+  const themes = intel?.themes || [];
+  const stage = done ? 4 : preview ? 3 : out ? 2 : intel ? 1 : 0;
+  const topThemes = useMemo(() => themes.slice(0, 3), [themes]);
 
+  async function upload() {
+    if (!file) return;
+    setBusy(true); setErr('');
+    try {
+      const form = new FormData(); form.append('file', file);
+      const result = await request('/reviews/upload', { method: 'POST', body: form });
+      setData(result); setIntel(null); setOut(null); setPreview(null); setDone(null);
+    } catch (e) { setErr(e.message); } finally { setBusy(false); }
+  }
+  async function analyze() {
+    setBusy(true); setErr('');
+    try {
+      const result = await jsonPost('/intelligence', { reviews: data.reviews });
+      setIntel(result); setOut(await jsonPost('/outputs', { intelligence: result })); setPreview(null); setDone(null);
+    } catch (e) { setErr(e.message); } finally { setBusy(false); }
+  }
+  async function prepare() {
+    setBusy(true); setErr('');
+    try { setPreview(await jsonPost('/mcp/preview', { intelligence: intel, pulse: out.pulse, explainer: out.explainer, recipient_email: email })); }
+    catch (e) { setErr(e.message); } finally { setBusy(false); }
+  }
+  async function approve() {
+    if (!window.confirm('Approve these actions? This appends to the local Notes file and creates a local email draft. No email will be sent.')) return;
+    setBusy(true); setErr('');
+    try { setDone(await jsonPost('/mcp/execute', { approved: true, intelligence: intel, pulse: out.pulse, explainer: out.explainer, recipient_email: email })); }
+    catch (e) { setErr(e.message); } finally { setBusy(false); }
+  }
+  function reset() { setFile(null); setData(null); setIntel(null); setOut(null); setPreview(null); setDone(null); setErr(''); }
 
+  return <div className="app-shell">
+    <aside className="sidebar">
+      <a className="brand" href="#top"><span className="brand-mark">g</span><span><strong>groww</strong><small>PRODUCT INTELLIGENCE</small></span></a>
+      <div className="side-label">WORKSPACE</div>
+      <a className="side-link active" href="#overview"><span>◫</span> Weekly pulse</a>
+      <a className="side-link" href="#insights"><span>⌁</span> Review insights</a>
+      <a className="side-link" href="#outputs"><span>▤</span> Product outputs</a>
+      <div className="sidebar-bottom"><div className="side-status"><i/> Local workspace</div><small>Milestone 02 · Prototype</small></div>
+    </aside>
+    <main className="main-area" id="top">
+      <header className="topbar"><div className="breadcrumb">Workspace <span>/</span> <b>Weekly pulse</b></div><div className="topbar-right"><span className="privacy-chip">◈ &nbsp;Private demo workspace</span><span className="avatar">SP</span></div></header>
+      <div className="page-content">
+        <section className="welcome" id="overview"><div><div className="eyebrow">CUSTOMER VOICE → PRODUCT ACTION</div><h1>Weekly product pulse<span>.</span></h1><p>Turn public customer reviews into clear product signals and practical next steps.</p></div><div className="welcome-meta"><i/> MILESTONE 02 <span/> Groww Mutual Funds</div></section>
+        <section className="workflow-strip">{['Upload reviews', 'Analyse feedback', 'Review outputs', 'Approve actions'].map((label, i) => <div className={'workflow-step ' + (stage > i ? 'complete' : stage === i ? 'current' : '')} key={label}><b>{stage > i ? '✓' : '0' + (i + 1)}</b><span>{label}</span></div>)}</section>
+
+        <section className="card upload-card">
+          <Heading eyebrow="01 / DATA INPUT" title="Start with review data" description="Upload a CSV of public app reviews from a consistent 8–12 week period." action={<span className="tag">CSV · UTF-8</span>} />
+          <label className={'dropzone ' + (file ? 'has-file' : '')}><input type="file" accept=".csv,text/csv" onChange={e => setFile(e.target.files?.[0] || null)} /><span className="upload-icon">↑</span><span className="dropzone-copy"><b>{file ? file.name : 'Choose a CSV file to upload'}</b><small>{file ? (file.size / 1024).toFixed(1) + ' KB · Ready to upload' : 'Browse your files to select a review dataset'}</small></span><span className="browse-button">Browse files</span></label>
+          <div className="upload-footer"><span>ⓘ &nbsp;Required columns: <b>date</b> and <b>text</b> (or review)</span><button className="button primary" onClick={upload} disabled={!file || busy}>{busy ? 'Working…' : 'Upload reviews'} <span>→</span></button></div>
+          {data && <div className="inline-success"><b>✓ &nbsp;{data.total_count} reviews loaded</b><small>{data.date_range.start} – {data.date_range.end} · {data.rejected_rows} rejected rows</small></div>}
+          <div className="data-note"><b>Demo data note</b> The bundled sample CSV contains synthetic reviews for demonstration only, not actual Groww customer feedback.</div>
+        </section>
+
+        {data && <section className="card analysis-card"><div><div className="eyebrow">02 / REVIEW INTELLIGENCE</div><h2>Find the patterns behind the feedback</h2><p>Classify recurring themes, surface verbatim evidence and flag repeated fee-related confusion.</p></div><button className="button primary" onClick={analyze} disabled={busy}>{busy ? 'Analysing…' : intel ? 'Refresh analysis' : 'Analyse reviews'} →</button></section>}
+
+        {intel && <section className="card" id="insights">
+          <Heading eyebrow="03 / CUSTOMER SIGNALS" title="What customers are talking about" description="Theme counts may overlap because one review can match multiple themes." action={<span className="tag">{themes.length} themes detected</span>} />
+          <div className="insights-grid"><div><div className="panel-title">Theme distribution <small>MENTIONS</small></div>{themes.map((t, i) => <div className="theme-row" key={t.name}><div className="theme-label"><small>{String(i + 1).padStart(2, '0')}</small><b>{t.name}</b><strong>{t.count}</strong></div><div className="bar-track"><span style={{ width: Math.min(100, t.share_pct) + '%' }}/></div><small className="share">{t.share_pct}% of uploaded reviews</small></div>)}</div>
+          <div className="quote-panel"><div className="panel-title">Voice of the customer <small>VERBATIM</small></div>{(intel.quotes || []).map((q, i) => <blockquote key={i}><span>“</span><p>{q.quote}</p><footer>{q.source || 'Public review'} · {q.date}{q.rating != null ? ' · ' + q.rating + ' ★' : ''}</footer></blockquote>)}</div></div>
+          <div className="fee-signal"><div className="fee-symbol">₹</div><div className="fee-content"><div className="fee-heading"><div><div className="eyebrow">RECURRING FEE CONFUSION</div><h3>{intel.identified_fee_issue?.title || 'No recurring fee issue identified'}</h3></div><span className="signal-tag">{intel.identified_fee_issue ? intel.identified_fee_issue.affected_mentions + ' matching reviews' : 'No signal'}</span></div><p>{intel.identified_fee_issue?.description || 'The uploaded reviews do not provide sufficient repeated evidence to flag a fee-related issue.'}</p>{intel.identified_fee_issue?.evidence_review_ids?.length > 0 && <small>Evidence IDs: {intel.identified_fee_issue.evidence_review_ids.join(' · ')}</small>}</div></div>
+        </section>}
+
+        {out && <section className="card" id="outputs"><Heading eyebrow="04 / PRODUCT OUTPUTS" title="From insight to action" description="Review the generated pulse and neutral fee clarification before preparing downstream actions." action={<span className="ready-tag">● READY FOR REVIEW</span>} />
+          <div className="output-grid"><article className="output-panel"><div className="output-title"><span>↗</span><div><b>Weekly Product Pulse</b><small>PRODUCT TEAM BRIEF</small></div></div><pre>{out.pulse.pulse_markdown}</pre><div className="output-foot">Concise product summary <b>{out.pulse.word_count}/250 words</b></div></article>
+          <article className="output-panel"><div className="output-title"><span>₹</span><div><b>Fee Explainer</b><small>FACTS-ONLY CLARIFICATION</small></div></div><ul>{out.explainer.bullets.map((b, i) => <li key={i}>✓ &nbsp;{b}</li>)}</ul><div className="checked-date">Last checked <b>{out.explainer.last_checked}</b></div><div className="source-links"><b>Official references</b>{out.explainer.source_links.map(s => <a key={s.url} href={s.url} target="_blank" rel="noreferrer">{s.title} ↗</a>)}</div></article></div>
+          <div className="caution-note">ⓘ &nbsp;Review-derived observations are not proof of a specific fee rule. Verify official scheme disclosures before external use.</div>
+        </section>}
+
+        {out && <section className="card approval-card"><Heading eyebrow="05 / MCP REVIEW & APPROVAL" title="Prepare downstream actions" description="Preview the exact actions. Nothing is written until you explicitly approve." />
+          <div className="approval-layout"><div><b>✓ &nbsp;Human approval required</b><p>Append this pulse to the local Notes document and create a local email draft. Email sending is disabled.</p></div><label>Draft recipient <small>OPTIONAL</small><input type="email" placeholder="name@company.com" value={email} onChange={e => setEmail(e.target.value)}/></label></div>
+          <div className="approval-actions"><button className="button secondary" onClick={prepare} disabled={busy}>{busy ? 'Preparing…' : 'Preview actions'}</button>{done && <span className="approved-label">✓ Actions completed</span>}</div>
+          {preview && <div className="preview-box"><div className="preview-heading"><b>Approval preview</b><span>2 actions queued</span></div><p>Review the payload below. Approving writes to local files only.</p><pre>{JSON.stringify(preview.queued_actions, null, 2)}</pre><button className="button primary" onClick={approve} disabled={busy}>{busy ? 'Executing…' : 'Approve & execute actions'} →</button></div>}
+          {done && <div className="execution-result"><b>Completed successfully</b><pre>{JSON.stringify(done.results || done, null, 2)}</pre></div>}
+        </section>}
+        {err && <div className="error-banner"><b>Something needs attention</b><p>{err}</p><button onClick={() => setErr('')}>Dismiss ×</button></div>}
+        <footer className="page-footer"><span>GROWW WEEKLY PULSE · MILESTONE 02</span><span>Evidence-led intelligence &nbsp;·&nbsp; Human approval &nbsp;·&nbsp; Email sending disabled</span>{data && <button onClick={reset}>Start a new review</button>}</footer>
+      </div>
+    </main>
+  </div>;
+}
