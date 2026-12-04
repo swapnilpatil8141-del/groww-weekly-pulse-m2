@@ -15,14 +15,40 @@ const jsonPost = (path, body) => request(path, { method: 'POST', headers: { 'Con
 function Heading({ eyebrow, title, description, action }) {
   return <div className="section-heading"><div><div className="eyebrow">{eyebrow}</div><h2>{title}</h2>{description && <p>{description}</p>}</div>{action}</div>;
 }
+function downloadText(filename, content, type = 'text/markdown') {
+  const blob = new Blob([content], { type: type + ';charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url; link.download = filename; link.click();
+  URL.revokeObjectURL(url);
+}
+function PulseContent({ markdown }) {
+  const lines = (markdown || '').split('\n');
+  return <div className="pulse-document">{lines.map((line, i) => {
+    if (!line.trim()) return <div className="pulse-spacer" key={i}/>;
+    if (/^Weekly Product Pulse/.test(line)) return <h3 className="pulse-title" key={i}>{line.replace(' — Groww Mutual Funds', '')}</h3>;
+    if (/^(Top themes|Supporting user quotes|Key observation|Three actions for the product team):?$/.test(line)) return <h4 className="pulse-section-title" key={i}>{line.replace(':','')}</h4>;
+    if (/^\d+\. /.test(line)) return <div className="pulse-action" key={i}><span>{line.match(/^\d+/)[0].padStart(2,'0')}</span><p>{line.replace(/^\d+\. /,'')}</p></div>;
+    if (line.startsWith('- ')) return <div className="pulse-bullet" key={i}><i/>{line.slice(2)}</div>;
+    return <p className="pulse-paragraph" key={i}>{line}</p>;
+  })}</div>;
+}
+function actionDescription(action) {
+  if (action.tool === 'append_to_notes_doc') return { title: 'Update local Notes', detail: 'Append the weekly pulse, top themes and fee clarification to the local Notes document.', destination: 'outputs/notes_doc.md', icon: '▤' };
+  if (action.tool === 'create_email_draft') return { title: 'Create email draft', detail: 'Prepare an email containing the pulse, fee clarification and official source links. It will not be sent.', destination: 'Local .eml draft · sending disabled', icon: '✉' };
+  return { title: action.tool, detail: 'Execute the reviewed local action.', destination: 'Local workspace', icon: '◇' };
+}
 
 export default function App() {
   const [file, setFile] = useState(null), [data, setData] = useState(null), [intel, setIntel] = useState(null);
   const [out, setOut] = useState(null), [preview, setPreview] = useState(null), [done, setDone] = useState(null);
   const [email, setEmail] = useState(''), [busy, setBusy] = useState(false), [err, setErr] = useState('');
+  const [copied, setCopied] = useState(false);
   const themes = intel?.themes || [];
   const stage = done ? 4 : preview ? 3 : out ? 2 : intel ? 1 : 0;
   const topThemes = useMemo(() => themes.slice(0, 3), [themes]);
+  const queuedActions = preview?.queued_actions || [];
+  const executionResults = Array.isArray(done?.results) ? done.results : [];
 
   async function upload() {
     if (!file) return;
@@ -42,7 +68,7 @@ export default function App() {
   }
   async function prepare() {
     setBusy(true); setErr('');
-    try { setPreview(await jsonPost('/mcp/preview', { intelligence: intel, pulse: out.pulse, explainer: out.explainer, recipient_email: email })); }
+    try { setPreview(await jsonPost('/mcp/preview', { intelligence: intel, pulse: out.pulse, explainer: out.explainer, recipient_email: email })); setDone(null); }
     catch (e) { setErr(e.message); } finally { setBusy(false); }
   }
   async function approve() {
@@ -51,7 +77,11 @@ export default function App() {
     try { setDone(await jsonPost('/mcp/execute', { approved: true, intelligence: intel, pulse: out.pulse, explainer: out.explainer, recipient_email: email })); }
     catch (e) { setErr(e.message); } finally { setBusy(false); }
   }
-  function reset() { setFile(null); setData(null); setIntel(null); setOut(null); setPreview(null); setDone(null); setErr(''); }
+  async function copyPulse() {
+    try { await navigator.clipboard.writeText(out.pulse.pulse_markdown); setCopied(true); window.setTimeout(() => setCopied(false), 1800); }
+    catch { setErr('Clipboard access was blocked. Use Download Markdown instead.'); }
+  }
+  function reset() { setFile(null); setData(null); setIntel(null); setOut(null); setPreview(null); setDone(null); setErr(''); setEmail(''); }
 
   return <div className="app-shell">
     <aside className="sidebar">
@@ -80,22 +110,32 @@ export default function App() {
 
         {intel && <section className="card" id="insights">
           <Heading eyebrow="03 / CUSTOMER SIGNALS" title="What customers are talking about" description="Theme counts may overlap because one review can match multiple themes." action={<span className="tag">{themes.length} themes detected</span>} />
-          <div className="insights-grid"><div><div className="panel-title">Theme distribution <small>MENTIONS</small></div>{themes.map((t, i) => <div className="theme-row" key={t.name}><div className="theme-label"><small>{String(i + 1).padStart(2, '0')}</small><b>{t.name}</b><strong>{t.count}</strong></div><div className="bar-track"><span style={{ width: Math.min(100, t.share_pct) + '%' }}/></div><small className="share">{t.share_pct}% of uploaded reviews</small></div>)}</div>
-          <div className="quote-panel"><div className="panel-title">Voice of the customer <small>VERBATIM</small></div>{(intel.quotes || []).map((q, i) => <blockquote key={i}><span>“</span><p>{q.quote}</p><footer>{q.source || 'Public review'} · {q.date}{q.rating != null ? ' · ' + q.rating + ' ★' : ''}</footer></blockquote>)}</div></div>
+          <div className="metric-grid">
+            <div className="metric-card"><span className="metric-icon">▤</span><small>REVIEWS ANALYSED</small><strong>{data?.total_count ?? '—'}</strong><span className="metric-caption">Uploaded review records</span></div>
+            <div className="metric-card"><span className="metric-icon">◉</span><small>THEMES DETECTED</small><strong>{themes.length}</strong><span className="metric-caption">Across the review set</span></div>
+            <div className="metric-card emphasis"><span className="metric-icon">₹</span><small>FEE-RELATED MENTIONS</small><strong>{intel.identified_fee_issue?.affected_mentions ?? 0}</strong><span className="metric-caption">Review-derived signal only</span></div>
+          </div>
+          <div className="insights-grid"><div className="insight-chart"><div className="panel-title">Theme distribution <small>TOP THEMES</small></div>{topThemes.map((t, i) => <div className="theme-row" key={t.name}><div className="theme-label"><small>{String(i + 1).padStart(2, '0')}</small><b>{t.name}</b><strong>{t.count}</strong></div><div className="bar-track"><span style={{ width: Math.min(100, t.share_pct) + '%', opacity: 1 - i * .17 }}/></div><small className="share">{t.share_pct}% of uploaded reviews</small></div>)}</div>
+          <div className="quote-panel"><div className="panel-title">Voice of the customer <small>VERBATIM EVIDENCE</small></div>{(intel.quotes || []).map((q, i) => <blockquote key={i}><span>“</span><p>{q.quote}</p><footer>{q.source || 'Public review'} · {q.date}{q.rating != null ? ' · ' + q.rating + ' ★' : ''}</footer></blockquote>)}</div></div>
           <div className="fee-signal"><div className="fee-symbol">₹</div><div className="fee-content"><div className="fee-heading"><div><div className="eyebrow">RECURRING FEE CONFUSION</div><h3>{intel.identified_fee_issue?.title || 'No recurring fee issue identified'}</h3></div><span className="signal-tag">{intel.identified_fee_issue ? intel.identified_fee_issue.affected_mentions + ' matching reviews' : 'No signal'}</span></div><p>{intel.identified_fee_issue?.description || 'The uploaded reviews do not provide sufficient repeated evidence to flag a fee-related issue.'}</p>{intel.identified_fee_issue?.evidence_review_ids?.length > 0 && <small>Evidence IDs: {intel.identified_fee_issue.evidence_review_ids.join(' · ')}</small>}</div></div>
+          <div className="synthetic-banner">ⓘ &nbsp;<b>Demo dataset:</b> these are synthetic sample reviews for workflow demonstration, not actual Groww customer feedback.</div>
         </section>}
 
         {out && <section className="card" id="outputs"><Heading eyebrow="04 / PRODUCT OUTPUTS" title="From insight to action" description="Review the generated pulse and neutral fee clarification before preparing downstream actions." action={<span className="ready-tag">● READY FOR REVIEW</span>} />
-          <div className="output-grid"><article className="output-panel"><div className="output-title"><span>↗</span><div><b>Weekly Product Pulse</b><small>PRODUCT TEAM BRIEF</small></div></div><pre>{out.pulse.pulse_markdown}</pre><div className="output-foot">Concise product summary <b>{out.pulse.word_count}/250 words</b></div></article>
+          <div className="output-grid"><article className="output-panel pulse-panel"><div className="output-title"><span>↗</span><div><b>Weekly Product Pulse</b><small>PRODUCT TEAM BRIEF</small></div></div><PulseContent markdown={out.pulse.pulse_markdown}/><div className="report-actions"><button className="button secondary" onClick={copyPulse}>{copied ? '✓ Copied' : 'Copy pulse'}</button><button className="button secondary" onClick={() => downloadText('groww-weekly-product-pulse.md', out.pulse.pulse_markdown)}>Download Markdown ↓</button></div><div className="output-foot">Concise product summary <b>{out.pulse.word_count}/250 words</b></div></article>
           <article className="output-panel"><div className="output-title"><span>₹</span><div><b>Fee Explainer</b><small>FACTS-ONLY CLARIFICATION</small></div></div><ul>{out.explainer.bullets.map((b, i) => <li key={i}>✓ &nbsp;{b}</li>)}</ul><div className="checked-date">Last checked <b>{out.explainer.last_checked}</b></div><div className="source-links"><b>Official references</b>{out.explainer.source_links.map(s => <a key={s.url} href={s.url} target="_blank" rel="noreferrer">{s.title} ↗</a>)}</div></article></div>
           <div className="caution-note">ⓘ &nbsp;Review-derived observations are not proof of a specific fee rule. Verify official scheme disclosures before external use.</div>
         </section>}
 
-        {out && <section className="card approval-card"><Heading eyebrow="05 / MCP REVIEW & APPROVAL" title="Prepare downstream actions" description="Preview the exact actions. Nothing is written until you explicitly approve." />
+        {out && <section className="card approval-card"><Heading eyebrow="05 / MCP REVIEW & APPROVAL" title="Prepare downstream actions" description="Review the destination and content of each action. Nothing is written until you explicitly approve." />
           <div className="approval-layout"><div><b>✓ &nbsp;Human approval required</b><p>Append this pulse to the local Notes document and create a local email draft. Email sending is disabled.</p></div><label>Draft recipient <small>OPTIONAL</small><input type="email" placeholder="name@company.com" value={email} onChange={e => setEmail(e.target.value)}/></label></div>
-          <div className="approval-actions"><button className="button secondary" onClick={prepare} disabled={busy}>{busy ? 'Preparing…' : 'Preview actions'}</button>{done && <span className="approved-label">✓ Actions completed</span>}</div>
-          {preview && <div className="preview-box"><div className="preview-heading"><b>Approval preview</b><span>2 actions queued</span></div><p>Review the payload below. Approving writes to local files only.</p><pre>{JSON.stringify(preview.queued_actions, null, 2)}</pre><button className="button primary" onClick={approve} disabled={busy}>{busy ? 'Executing…' : 'Approve & execute actions'} →</button></div>}
-          {done && <div className="execution-result"><b>Completed successfully</b><pre>{JSON.stringify(done.results || done, null, 2)}</pre></div>}
+          <div className="approval-actions"><button className="button secondary" onClick={prepare} disabled={busy}>{busy ? 'Preparing…' : 'Preview actions'} →</button>{done && <span className="approved-label">✓ Actions completed</span>}</div>
+          {preview && <div className="preview-box"><div className="preview-heading"><div><b>Approval preview</b><p>Confirm these two local actions before execution.</p></div><span>{queuedActions.length} actions queued</span></div>
+            <div className="action-list">{queuedActions.map((action, i) => { const meta = actionDescription(action); return <article className="action-card" key={action.tool || i}><div className="action-icon">{meta.icon}</div><div className="action-copy"><div className="action-title"><b>{meta.title}</b><span className="action-ready">READY</span></div><p>{meta.detail}</p><small>Destination: {meta.destination}</small></div></article>; })}</div>
+            <details className="technical-details"><summary>View technical payload</summary><pre>{JSON.stringify(queuedActions, null, 2)}</pre></details>
+            <div className="approval-confirm"><span>🔒 &nbsp;Local file writes only · No email will be sent</span><button className="button primary" onClick={approve} disabled={busy}>{busy ? 'Executing actions…' : 'Approve & execute actions'} →</button></div>
+          </div>}
+          {done && <div className="execution-result"><div className="execution-heading"><span className="success-check">✓</span><div><b>Execution completed</b><small>Results returned by the local MCP server</small></div></div><div className="result-list">{executionResults.map((result, i) => <div className="result-item" key={i}><span>✓</span><div><b>{i === 0 ? 'Notes updated' : 'Email draft created'}</b><p>{result}</p></div></div>)}</div></div>}
         </section>}
         {err && <div className="error-banner"><b>Something needs attention</b><p>{err}</p><button onClick={() => setErr('')}>Dismiss ×</button></div>}
         <footer className="page-footer"><span>GROWW WEEKLY PULSE · MILESTONE 02</span><span>Evidence-led intelligence &nbsp;·&nbsp; Human approval &nbsp;·&nbsp; Email sending disabled</span>{data && <button onClick={reset}>Start a new review</button>}</footer>
