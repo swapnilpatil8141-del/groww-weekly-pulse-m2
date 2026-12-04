@@ -67,11 +67,13 @@ export default function App() {
     } catch (e) { setErr(e.message); } finally { setBusy(false); }
   }
   async function prepare() {
+    if (done) return;
     setBusy(true); setErr('');
     try { setPreview(await jsonPost('/mcp/preview', { intelligence: intel, pulse: out.pulse, explainer: out.explainer, recipient_email: email })); setDone(null); }
     catch (e) { setErr(e.message); } finally { setBusy(false); }
   }
   async function approve() {
+    if (done || busy || !preview) return;
     if (!window.confirm('Approve these actions? This appends to the local Notes file and creates a local email draft. No email will be sent.')) return;
     setBusy(true); setErr('');
     try { setDone(await jsonPost('/mcp/execute', { approved: true, intelligence: intel, pulse: out.pulse, explainer: out.explainer, recipient_email: email })); }
@@ -129,11 +131,11 @@ export default function App() {
 
         {out && <section className="card approval-card"><Heading eyebrow="05 / MCP REVIEW & APPROVAL" title="Prepare downstream actions" description="Review the destination and content of each action. Nothing is written until you explicitly approve." />
           <div className="approval-layout"><div><b>✓ &nbsp;Human approval required</b><p>Append this pulse to the local Notes document and create a local email draft. Email sending is disabled.</p></div><label>Draft recipient <small>OPTIONAL</small><input type="email" placeholder="name@company.com" value={email} onChange={e => setEmail(e.target.value)}/></label></div>
-          <div className="approval-actions"><button className="button secondary" onClick={prepare} disabled={busy}>{busy ? 'Preparing…' : 'Preview actions'} →</button>{done && <span className="approved-label">✓ Actions completed</span>}</div>
+          <div className="approval-actions"><button className="button secondary" onClick={prepare} disabled={busy || !!done}>{done ? 'Preview completed' : busy ? 'Preparing…' : 'Preview actions'} →</button>{done && <span className="approved-label">✓ Actions completed</span>}</div>
           {preview && <div className="preview-box"><div className="preview-heading"><div><b>Approval preview</b><p>Confirm these two local actions before execution.</p></div><span>{queuedActions.length} actions queued</span></div>
-            <div className="action-list">{queuedActions.map((action, i) => { const meta = actionDescription(action); return <article className="action-card" key={action.tool || i}><div className="action-icon">{meta.icon}</div><div className="action-copy"><div className="action-title"><b>{meta.title}</b><span className="action-ready">READY</span></div><p>{meta.detail}</p><small>Destination: {meta.destination}</small></div></article>; })}</div>
+            <div className="action-list">{queuedActions.map((action, i) => { const meta = actionDescription(action); return <article className="action-card" key={action.tool || i}><div className="action-icon">{meta.icon}</div><div className="action-copy"><div className="action-title"><b>{meta.title}</b><span className={'action-ready ' + (done ? 'action-complete' : '')}>{done ? 'COMPLETED' : 'READY'}</span></div><p>{meta.detail}</p><small>Destination: {meta.destination}</small></div></article>; })}</div>
             <details className="technical-details"><summary>View technical payload</summary><pre>{JSON.stringify(queuedActions, null, 2)}</pre></details>
-            <div className="approval-confirm"><span>🔒 &nbsp;Local file writes only · No email will be sent</span><button className="button primary" onClick={approve} disabled={busy}>{busy ? 'Executing actions…' : 'Approve & execute actions'} →</button></div>
+            <div className="approval-confirm"><span>🔒 &nbsp;Local file writes only · No email will be sent</span><button className="button primary" onClick={approve} disabled={busy || !!done}>{done ? 'Actions completed ✓' : busy ? 'Executing actions…' : 'Approve & execute actions'} {!done && '→'}</button></div>
           </div>}
           {done && <div className="execution-result"><div className="execution-heading"><span className="success-check">✓</span><div><b>Execution completed</b><small>Results returned by the local MCP server</small></div></div><div className="result-list">{executionResults.map((result, i) => <div className="result-item" key={i}><span>✓</span><div><b>{i === 0 ? 'Notes updated' : 'Email draft created'}</b><p>{result}</p></div></div>)}</div></div>}
         </section>}
