@@ -18,24 +18,37 @@ Standalone React + FastAPI prototype for evidence-led Groww Mutual Fund review a
 - `data/`: source registry and explicitly synthetic sample CSV.
 - `outputs/`: generated local artifacts.
 
-## Run
-Backend:
-```bash
-cd backend
-python -m venv .venv
-# Windows: .venv\Scripts\activate
-# macOS/Linux: source .venv/bin/activate
-pip install -r requirements.txt
-uvicorn app.main:app --reload --port 8000
+## Setup
+Run these commands from the repository root.
+
+Create and activate the Python environment (Windows PowerShell):
+```powershell
+py -3.12 -m venv venv
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
+.\venv\Scripts\Activate.ps1
+pip install -r backend/requirements.txt
 ```
-Frontend:
-```bash
+
+### Start the backend
+In a terminal with the virtual environment activated:
+```powershell
+cd backend
+python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+```
+Health check: `http://127.0.0.1:8000/api/health`
+
+### Start the frontend
+Open a second terminal:
+```powershell
 cd frontend
 npm install
 npm run dev
 ```
-Tests:
-```bash
+Open the Vite URL printed in the terminal (normally `http://localhost:5173`).
+
+### Run tests
+From the repository root, with the virtual environment activated:
+```powershell
 cd backend
 pytest -q
 ```
