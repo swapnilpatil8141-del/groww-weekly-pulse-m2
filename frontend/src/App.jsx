@@ -43,6 +43,7 @@ export default function App() {
   const [file, setFile] = useState(null), [data, setData] = useState(null), [intel, setIntel] = useState(null);
   const [out, setOut] = useState(null), [preview, setPreview] = useState(null), [done, setDone] = useState(null);
   const [email, setEmail] = useState(''), [busy, setBusy] = useState(false), [err, setErr] = useState('');
+  const [analysedAt, setAnalysedAt] = useState(null);
   const [copied, setCopied] = useState(false), [copiedExplainer, setCopiedExplainer] = useState(false);
   const themes = intel?.themes || [];
   const stage = done ? 4 : preview ? 3 : out ? 2 : intel ? 1 : 0;
@@ -56,14 +57,14 @@ export default function App() {
     try {
       const form = new FormData(); form.append('file', file);
       const result = await request('/reviews/upload', { method: 'POST', body: form });
-      setData(result); setIntel(null); setOut(null); setPreview(null); setDone(null);
+      setData(result); setIntel(null); setOut(null); setPreview(null); setDone(null); setAnalysedAt(null);
     } catch (e) { setErr(e.message); } finally { setBusy(false); }
   }
   async function analyze() {
     setBusy(true); setErr('');
     try {
       const result = await jsonPost('/intelligence', { reviews: data.reviews });
-      setIntel(result); setOut(await jsonPost('/outputs', { intelligence: result })); setPreview(null); setDone(null);
+      setIntel(result); setOut(await jsonPost('/outputs', { intelligence: result })); setPreview(null); setDone(null); setAnalysedAt(new Date().toISOString());
     } catch (e) { setErr(e.message); } finally { setBusy(false); }
   }
   async function prepare() {
@@ -97,7 +98,7 @@ export default function App() {
     try { await navigator.clipboard.writeText(explainerMarkdown); setCopiedExplainer(true); window.setTimeout(() => setCopiedExplainer(false), 1800); }
     catch { setErr('Clipboard access was blocked. Use Download Text instead.'); }
   }
-  function reset() { setFile(null); setData(null); setIntel(null); setOut(null); setPreview(null); setDone(null); setErr(''); setEmail(''); }
+  function reset() { setFile(null); setData(null); setIntel(null); setOut(null); setPreview(null); setDone(null); setErr(''); setEmail(''); setAnalysedAt(null); }
 
   return <div className="app-shell">
     <aside className="sidebar">
@@ -122,7 +123,19 @@ export default function App() {
           <div className="data-note"><b>Demo data note</b> The bundled sample CSV contains synthetic reviews for demonstration only, not actual Groww customer feedback.</div>
         </section>
 
-        {data && <section className="card analysis-card"><div><div className="eyebrow">02 / REVIEW INTELLIGENCE</div><h2>Find the patterns behind the feedback</h2><p>Classify recurring themes, surface verbatim evidence and flag repeated fee-related confusion.</p></div><button className="button primary" onClick={analyze} disabled={busy}>{busy ? 'Analysing…' : intel ? 'Refresh analysis' : 'Analyse reviews'} →</button></section>}
+        {data && <section className="card analysis-card">
+  <div className="analysis-summary-head">
+    <div><div className="eyebrow">02 / REVIEW INTELLIGENCE</div><h2>Find the patterns behind the feedback</h2><p>Classify recurring themes, surface verbatim evidence and flag repeated fee-related confusion.</p></div>
+    <span className={'analysis-status ' + (busy ? 'is-running' : intel ? 'is-complete' : 'is-pending')}><i /> {busy ? 'ANALYSIS IN PROGRESS' : intel ? 'ANALYSIS COMPLETED' : 'AWAITING ANALYSIS'}</span>
+  </div>
+  <div className="analysis-summary-grid">
+    <div className="analysis-summary-item"><small>REVIEWS ANALYSED</small><strong>{intel ? (data?.total_count ?? 0) : '—'}</strong><span>{intel ? 'Records processed' : 'Ready when you are'}</span></div>
+    <div className="analysis-summary-item"><small>THEMES IDENTIFIED</small><strong>{intel ? themes.length : '—'}</strong><span>{intel ? 'Across the review set' : 'Recurring topics'}</span></div>
+    <div className="analysis-summary-item"><small>FEE-RELATED MENTIONS</small><strong>{intel ? (intel.identified_fee_issue?.affected_mentions ?? 0) : '—'}</strong><span>Review-derived signal</span></div>
+    <div className="analysis-summary-item analysis-time"><small>LAST ANALYSED</small><strong>{analysedAt ? new Date(analysedAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : 'Not yet run'}</strong><span>{intel ? 'Latest successful analysis' : 'No analysis available'}</span></div>
+  </div>
+  <div className="analysis-summary-footer"><span>{intel ? 'Your review intelligence is ready to explore below.' : 'Upload complete. Run analysis to reveal customer themes and signals.'}</span><button className="button primary" onClick={analyze} disabled={busy}>{busy ? 'Analysing…' : intel ? 'Refresh analysis' : 'Analyse reviews'} <span>→</span></button></div>
+</section>}
 
         {intel && <section className="card" id="insights">
           <Heading eyebrow="03 / CUSTOMER SIGNALS" title="What customers are talking about" description="Theme counts may overlap because one review can match multiple themes." action={<span className="tag">{themes.length} themes detected</span>} />
