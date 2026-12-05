@@ -26,7 +26,7 @@ Create and activate the Python environment (Windows PowerShell):
 py -3.12 -m venv venv
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
 .\venv\Scripts\Activate.ps1
-pip install -r backend/requirements.txt
+python -m pip install -r backend/requirements.txt
 ```
 
 ### Start the backend
@@ -50,7 +50,7 @@ Open the Vite URL printed in the terminal (normally `http://localhost:5173`).
 From the repository root, with the virtual environment activated:
 ```powershell
 cd backend
-pytest -q
+python -m pytest -q
 ```
 
 ## CSV columns
