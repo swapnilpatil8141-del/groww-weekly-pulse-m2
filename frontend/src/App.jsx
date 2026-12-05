@@ -152,6 +152,11 @@ export default function App() {
         </section>}
 
         {out && <section className="card approval-card"><Heading eyebrow="05 / MCP REVIEW & APPROVAL" title="Prepare downstream actions" description="Review the destination and content of each action. Nothing is written until you explicitly approve." />
+          <div className="approval-steps" aria-label="Approval workflow">
+            <div className="approval-step is-ready"><span>01</span><div><b>Review actions</b><small>Check destinations and content</small></div></div>
+            <div className="approval-step"><span>02</span><div><b>Approve</b><small>Explicit human confirmation</small></div></div>
+            <div className="approval-step"><span>03</span><div><b>Execute locally</b><small>Notes + email draft only</small></div></div>
+          </div>
           <div className="approval-layout"><div><b>✓ &nbsp;Human approval required</b><p>Append this pulse to the local Notes document and create a local email draft. Email sending is disabled.</p></div><label>Draft recipient <small>OPTIONAL</small><input type="email" placeholder="name@company.com" value={email} onChange={e => setEmail(e.target.value)}/></label></div>
           <div className="approval-actions"><button className="button secondary" onClick={prepare} disabled={busy || !!done}>{done ? 'Preview completed' : busy ? 'Preparing…' : 'Preview actions'} →</button>{done && <span className="approved-label">✓ Actions completed</span>}</div>
           {preview && <div className="preview-box"><div className="preview-heading"><div><b>Approval preview</b><p>Confirm these two local actions before execution.</p></div><span>{queuedActions.length} actions queued</span></div>
