@@ -171,3 +171,86 @@
 .approval-confirm>span{display:flex;align-items:center;gap:5px;line-height:1.5}
 .approval-confirm .button{min-width:190px}
 @media(max-width:760px){.approval-steps{grid-template-columns:1fr;gap:7px}.approval-step{padding:10px 12px}.approval-layout{grid-template-columns:1fr}.approval-confirm .button{min-width:0}}
+
+/* Final UI pass — calm editorial dashboard, clearer hierarchy and tighter workflow */
+:root{
+  --green:#087f5b;
+  --deep:#075b43;
+  --ink:#173329;
+  --muted:#718078;
+  --line:#e5ece7;
+}
+body{background:#f4f7f5;color:var(--ink)}
+.sidebar{width:224px;padding:26px 16px;background:#fff;border-right:1px solid #e8eee9}
+.main-area{margin-left:224px}
+.topbar{height:62px;padding:0 36px;background:rgba(255,255,255,.94)}
+.page-content{max-width:1160px;padding:30px 36px 42px}
+.welcome{
+  position:relative;overflow:hidden;display:flex;align-items:flex-end;justify-content:space-between;
+  gap:24px;padding:30px 34px;margin-bottom:20px;border-radius:18px;
+  background:linear-gradient(115deg,#103f31 0%,#0b6248 62%,#13815c 100%);
+  box-shadow:0 12px 28px rgba(12,72,51,.10)
+}
+.welcome:after{content:"";position:absolute;width:280px;height:280px;right:8%;top:-190px;border:1px solid rgba(255,255,255,.13);border-radius:50%;box-shadow:0 0 0 34px rgba(255,255,255,.035),0 0 0 68px rgba(255,255,255,.025);pointer-events:none}
+.welcome>div{position:relative;z-index:1}
+.welcome .eyebrow{color:#9ce2c1}
+.welcome h1{color:#fff;font-size:34px;letter-spacing:-1.25px;margin:9px 0 7px}
+.welcome h1 span{color:#8be0b8}
+.welcome p{color:#d0e5da;font-size:13px;margin:0}
+.welcome-meta{color:#e2f0e8;font-size:9px;letter-spacing:.8px;white-space:nowrap}
+.welcome-meta i{background:#8ee0b5}
+.workflow-strip{padding:12px 16px;margin-bottom:18px;border:1px solid var(--line);border-radius:13px;background:#fff;box-shadow:0 3px 12px rgba(25,58,43,.025)}
+.workflow-step{font-size:11px}
+.workflow-step>b{width:27px;height:27px}
+.card{padding:25px 27px;margin-bottom:17px;border:1px solid #e6ede8;border-radius:16px;background:#fff;box-shadow:0 5px 20px rgba(28,61,45,.035)}
+.section-heading{margin-bottom:19px}
+.section-heading h2{font-size:20px;letter-spacing:-.55px;color:#193b2d}
+.section-heading p{font-size:11px;line-height:1.6}
+.eyebrow{font-size:9px;letter-spacing:1.25px}
+.dropzone{min-height:82px;padding:17px 18px;border:1px dashed #bfd8c9;border-radius:12px;background:#f8fbf9;transition:border-color .18s,background .18s}
+.dropzone:hover,.dropzone.has-file{border-color:#69b995;background:#f2faf5}
+.upload-icon{width:39px;height:39px;border-radius:11px}
+.dropzone-copy b{font-size:12px}
+.dropzone-copy small{font-size:10px}
+.browse-button{border-radius:8px;padding:9px 13px}
+.button{border-radius:9px;font-weight:700;transition:transform .16s,box-shadow .16s,background .16s}
+.button.primary{background:#087f5b;box-shadow:0 4px 10px rgba(8,127,91,.13)}
+.button.primary:hover:not(:disabled){background:#066c4e;transform:translateY(-1px);box-shadow:0 6px 14px rgba(8,127,91,.18)}
+.button.secondary{background:#fff;border:1px solid #dfe9e2;color:#426052}
+.button.secondary:hover{background:#f4faf6;border-color:#b9d9c6}
+.analysis-card{padding:24px 27px}
+.analysis-summary-head h2{font-size:19px}
+.analysis-summary-grid{gap:12px;margin:20px 0 17px}
+.analysis-summary-item{padding:15px;border-radius:11px;background:#fbfdfb}
+.analysis-summary-item>strong{font-size:25px}
+.analysis-summary-footer{padding-top:16px}
+.insights-grid{gap:26px}
+.output-grid{gap:17px}
+.output-panel{padding:19px;border-radius:13px;background:#fff}
+.output-title b{font-size:14px}
+.pulse-title{font-size:19px}
+.pulse-section-title{font-size:10px}
+.pulse-bullet,.pulse-paragraph,.pulse-action p{font-size:11px}
+.fee-explainer-panel{border-color:#dfeae3}
+.approval-steps{gap:12px}
+.approval-step{padding:13px;border-radius:10px}
+.approval-step b{font-size:11px}
+.approval-step small{font-size:9px}
+.approval-layout{padding:17px;border-radius:11px}
+.preview-box{border-radius:12px}
+.action-card{border-radius:11px}
+.page-footer{padding:18px 3px;font-size:8px}
+@media(max-width:1050px){
+  .sidebar{width:205px}.main-area{margin-left:205px}
+  .page-content{padding:26px 24px 36px}.topbar{padding:0 24px}
+}
+@media(max-width:760px){
+  .sidebar{width:auto}.main-area{margin-left:0}
+  .page-content{padding:20px 14px 30px}
+  .topbar{padding:0 16px}
+  .welcome{padding:24px 21px;gap:14px}
+  .welcome h1{font-size:29px}
+  .welcome-meta{font-size:8px;white-space:normal}
+  .card{padding:19px 16px;border-radius:13px}
+  .analysis-card{padding:19px 16px}
+}
