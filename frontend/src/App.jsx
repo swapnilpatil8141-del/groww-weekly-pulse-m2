@@ -79,7 +79,10 @@ export default function App() {
     if (done || busy || !preview) return;
     if (!window.confirm('Approve these actions? This appends to the local Notes file and creates a local email draft. No email will be sent.')) return;
     setBusy(true); setErr('');
-    try { setDone(await jsonPost('/mcp/execute', { approved: true, intelligence: intel, pulse: out.pulse, explainer: out.explainer, recipient_email: email })); }
+    try {
+      const result = await jsonPost('/mcp/execute', { approved: true, intelligence: intel, pulse: out.pulse, explainer: out.explainer, recipient_email: email });
+      setDone(Array.isArray(result) ? { results: result } : result);
+    }
     catch (e) { setErr(e.message); } finally { setBusy(false); }
   }
   async function copyPulse() {
