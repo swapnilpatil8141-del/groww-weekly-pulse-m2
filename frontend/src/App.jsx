@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 
-const api = import.meta.env.VITE_API_BASE_URL || '/api';
+const api = import.meta.env.VITE_API_BASE_URL
+  ? `${import.meta.env.VITE_API_BASE_URL.replace(/\\/$/, '')}/api`
+  : '/api';
 async function request(path, options = {}) {
   const response = await fetch(api + path, options);
   const raw = await response.text();
