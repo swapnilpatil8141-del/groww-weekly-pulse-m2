@@ -57,3 +57,48 @@
 .result-item p{font-size:9px;line-height:1.5;color:#72857a;margin:4px 0 0;overflow-wrap:anywhere}
 @media(max-width:760px){.metric-grid{grid-template-columns:1fr 1fr}.metric-card:last-child{grid-column:1/-1}.action-list{grid-template-columns:1fr}.approval-confirm{align-items:stretch;flex-direction:column}.approval-confirm .button{width:100%}}
 @media(max-width:420px){.metric-grid{grid-template-columns:1fr}.metric-card:last-child{grid-column:auto}.report-actions .button{flex:1}.action-title{align-items:flex-start;flex-direction:column}}
+
+
+/* Iteration 3 — review insights polish */
+#insights{scroll-margin-top:24px}
+#insights>.section-heading{align-items:center;margin-bottom:24px}
+#insights>.section-heading h2{font-size:22px;letter-spacing:-.7px}
+#insights .metric-grid{gap:14px;margin-bottom:28px}
+#insights .metric-card{min-height:118px;padding:18px 19px;transition:border-color .18s,transform .18s,box-shadow .18s}
+#insights .metric-card:hover{transform:translateY(-2px);border-color:#cfe6d8;box-shadow:0 8px 22px #173b290b}
+#insights .metric-card>strong{font-size:31px}
+#insights .insights-grid{grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:28px}
+#insights .insight-chart{padding:2px 10px 0 0}
+#insights .panel-title{font-size:13px;margin-bottom:20px}
+#insights .theme-row{padding:0 0 15px;margin:0 0 15px;border-bottom:1px solid #f0f3f1}
+#insights .theme-row:last-child{border-bottom:0;margin-bottom:0}
+#insights .theme-label{gap:10px;font-size:12px}
+#insights .theme-label>small{width:22px;height:22px;display:grid;place-items:center;border-radius:7px;background:#f2f6f3;color:#829188}
+#insights .theme-label b{line-height:1.4}
+#insights .theme-label strong{font:800 13px Manrope;color:#1b4735}
+#insights .bar-track{height:8px;margin:10px 0 6px 32px;background:#edf2ee}
+#insights .bar-track span{background:linear-gradient(90deg,#0b9f70,#39c394);border-radius:20px}
+#insights .share{margin-left:32px;font-size:9px}
+#insights .quote-panel{padding-left:27px}
+#insights .quote-panel blockquote{position:relative;padding:16px 17px 14px;margin-bottom:12px;background:#fbfdfb;border-color:#e9efea;transition:background .18s,border-color .18s}
+#insights .quote-panel blockquote:hover{background:#f5faf7;border-color:#d7e9dd}
+#insights .quote-panel blockquote>span{font-size:29px}
+#insights .quote-panel blockquote p{font-size:12px;line-height:1.65;margin:4px 0 12px;color:#35483d}
+#insights .quote-panel blockquote footer{display:flex;align-items:center;gap:6px;flex-wrap:wrap;color:#84938a;font-size:9px}
+#insights .fee-signal{margin-top:27px;padding:19px 20px;background:linear-gradient(110deg,#f2faf5,#f8fcf9);border-color:#dceee3}
+#insights .fee-symbol{width:42px;height:42px}
+#insights .fee-heading h3{font-size:15px}
+#insights .fee-content>p{font-size:11px;line-height:1.7;max-width:850px}
+#insights .signal-tag{font-weight:700}
+#insights .synthetic-banner{margin-top:16px;padding:12px 14px}
+@media(max-width:900px){
+  #insights .insights-grid{grid-template-columns:1fr;gap:22px}
+  #insights .quote-panel{border-left:0;border-top:1px solid #edf1ee;padding:22px 0 0}
+}
+@media(max-width:760px){
+  #insights>.section-heading h2{font-size:19px}
+  #insights .metric-grid{gap:9px}
+  #insights .metric-card{min-height:108px;padding:13px}
+  #insights .metric-card>strong{font-size:26px}
+  #insights .fee-signal{padding:14px}
+}
