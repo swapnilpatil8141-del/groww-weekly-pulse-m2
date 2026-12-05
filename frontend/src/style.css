@@ -102,3 +102,34 @@
   #insights .metric-card>strong{font-size:26px}
   #insights .fee-signal{padding:14px}
 }
+
+
+/* Iteration 4 — balanced, reusable output panels */
+#outputs .output-grid{align-items:stretch;gap:16px}
+#outputs .output-panel{display:flex;flex-direction:column;min-height:100%}
+#outputs .pulse-panel .pulse-document{flex:1}
+#outputs .fee-explainer-panel{background:linear-gradient(160deg,#fbfdfb 0%,#fff 62%)}
+#outputs .fee-explainer-panel .output-title{gap:11px}
+#outputs .output-status{margin-left:auto;font-size:8px;letter-spacing:.7px;font-weight:800;color:#087653;background:#e8f6ee;padding:6px 8px;border-radius:20px;white-space:nowrap}
+#outputs .explainer-intro{margin:15px 0 16px;padding:13px 14px;border:1px solid #e1eee5;border-radius:9px;background:#f3faf5}
+#outputs .explainer-intro>b{font:700 11px Manrope;color:#23513b}
+#outputs .explainer-intro p{font-size:10px;line-height:1.6;color:#708078;margin:5px 0 0}
+#outputs .explainer-label{font-size:8px;font-weight:800;letter-spacing:1px;color:#8b9a90;margin-bottom:10px}
+#outputs .explainer-facts ul{padding:0;margin:0;list-style:none}
+#outputs .explainer-facts li{display:flex;gap:9px;align-items:flex-start;margin:0 0 11px}
+#outputs .explainer-facts li>span{width:18px;height:18px;display:grid;place-items:center;flex:none;border-radius:50%;background:#e8f6ee;color:#0b9368;font-size:10px;font-weight:800}
+#outputs .explainer-facts li p{font-size:10px;line-height:1.6;color:#52645a;margin:1px 0 0}
+#outputs .fee-explainer-panel .source-links{margin-top:7px;padding-top:14px;border-top:1px solid #eaf0eb}
+#outputs .source-link-list{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:2px}
+#outputs .source-link-list a{display:flex;flex-direction:column;gap:5px;padding:10px;border:1px solid #e6eee8;border-radius:8px;background:#fff;text-decoration:none;transition:border-color .18s,background .18s}
+#outputs .source-link-list a:hover{border-color:#b9dfc9;background:#f8fcf9}
+#outputs .source-link-list a span{font-size:10px;font-weight:700;color:#087653}
+#outputs .source-link-list a small{font-size:8px;color:#98a49c}
+#outputs .explainer-bottom{margin-top:auto;padding-top:12px}
+#outputs .fee-explainer-panel .checked-date{padding:10px 0 12px}
+#outputs .fee-explainer-panel .report-actions{border-top:1px solid #edf1ee;padding:12px 0 0;margin-top:0}
+#outputs .fee-explainer-panel .report-actions .button{font-size:10px;padding:9px 11px}
+@media(max-width:760px){
+  #outputs .source-link-list{grid-template-columns:1fr}
+  #outputs .output-status{font-size:7px;padding:5px 6px}
+}
