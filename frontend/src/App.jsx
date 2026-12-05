@@ -43,7 +43,7 @@ export default function App() {
   const [file, setFile] = useState(null), [data, setData] = useState(null), [intel, setIntel] = useState(null);
   const [out, setOut] = useState(null), [preview, setPreview] = useState(null), [done, setDone] = useState(null);
   const [email, setEmail] = useState(''), [busy, setBusy] = useState(false), [err, setErr] = useState('');
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState(false), [copiedExplainer, setCopiedExplainer] = useState(false);
   const themes = intel?.themes || [];
   const stage = done ? 4 : preview ? 3 : out ? 2 : intel ? 1 : 0;
   const topThemes = useMemo(() => themes.slice(0, 3), [themes]);
@@ -82,6 +82,20 @@ export default function App() {
   async function copyPulse() {
     try { await navigator.clipboard.writeText(out.pulse.pulse_markdown); setCopied(true); window.setTimeout(() => setCopied(false), 1800); }
     catch { setErr('Clipboard access was blocked. Use Download Markdown instead.'); }
+  }
+  const explainerMarkdown = out ? [
+    'Groww Mutual Funds — Fee Explainer',
+    '',
+    ...out.explainer.bullets.map((item) => '- ' + item),
+    '',
+    'Last checked: ' + out.explainer.last_checked,
+    '',
+    'Official references:',
+    ...out.explainer.source_links.map((source) => '- ' + source.title + ': ' + source.url)
+  ].join('\n') : '';
+  async function copyExplainer() {
+    try { await navigator.clipboard.writeText(explainerMarkdown); setCopiedExplainer(true); window.setTimeout(() => setCopiedExplainer(false), 1800); }
+    catch { setErr('Clipboard access was blocked. Use Download Text instead.'); }
   }
   function reset() { setFile(null); setData(null); setIntel(null); setOut(null); setPreview(null); setDone(null); setErr(''); setEmail(''); }
 
@@ -125,7 +139,7 @@ export default function App() {
 
         {out && <section className="card" id="outputs"><Heading eyebrow="04 / PRODUCT OUTPUTS" title="From insight to action" description="Review the generated pulse and neutral fee clarification before preparing downstream actions." action={<span className="ready-tag">● READY FOR REVIEW</span>} />
           <div className="output-grid"><article className="output-panel pulse-panel"><div className="output-title"><span>↗</span><div><b>Weekly Product Pulse</b><small>PRODUCT TEAM BRIEF</small></div></div><PulseContent markdown={out.pulse.pulse_markdown}/><div className="report-actions"><button className="button secondary" onClick={copyPulse}>{copied ? '✓ Copied' : 'Copy pulse'}</button><button className="button secondary" onClick={() => downloadText('groww-weekly-product-pulse.md', out.pulse.pulse_markdown)}>Download Markdown ↓</button></div><div className="output-foot">Concise product summary <b>{out.pulse.word_count}/250 words</b></div></article>
-          <article className="output-panel"><div className="output-title"><span>₹</span><div><b>Fee Explainer</b><small>FACTS-ONLY CLARIFICATION</small></div></div><ul>{out.explainer.bullets.map((b, i) => <li key={i}>✓ &nbsp;{b}</li>)}</ul><div className="checked-date">Last checked <b>{out.explainer.last_checked}</b></div><div className="source-links"><b>Official references</b>{out.explainer.source_links.map(s => <a key={s.url} href={s.url} target="_blank" rel="noreferrer">{s.title} ↗</a>)}</div></article></div>
+          <article className="output-panel fee-explainer-panel"><div className="output-title"><span>₹</span><div><b>Fee Explainer</b><small>FACTS-ONLY CLARIFICATION</small></div><span className="output-status">NEUTRAL GUIDE</span></div><div className="explainer-intro"><b>What this clarification covers</b><p>A review-led signal and a neutral checklist for verifying the applicable fee. It does not determine the charge for an individual transaction.</p></div><div className="explainer-facts"><div className="explainer-label">KEY POINTS</div><ul>{out.explainer.bullets.map((b, i) => <li key={i}><span>✓</span><p>{b}</p></li>)}</ul></div><div className="source-links"><b>Official references</b><div className="source-link-list">{out.explainer.source_links.map(s => <a key={s.url} href={s.url} target="_blank" rel="noreferrer"><span>{s.title}</span><small>Open official source ↗</small></a>)}</div></div><div className="explainer-bottom"><div className="checked-date">Last checked <b>{out.explainer.last_checked}</b></div><div className="report-actions"><button className="button secondary" onClick={copyExplainer}>{copiedExplainer ? '✓ Copied' : 'Copy explainer'}</button><button className="button secondary" onClick={() => downloadText('groww-fee-explainer.txt', explainerMarkdown, 'text/plain')}>Download Text ↓</button></div></div></article></div>
           <div className="caution-note">ⓘ &nbsp;Review-derived observations are not proof of a specific fee rule. Verify official scheme disclosures before external use.</div>
         </section>}
 
