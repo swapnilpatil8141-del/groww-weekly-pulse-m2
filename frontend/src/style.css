@@ -133,3 +133,25 @@
   #outputs .source-link-list{grid-template-columns:1fr}
   #outputs .output-status{font-size:7px;padding:5px 6px}
 }
+
+/* Iteration 5 — review intelligence summary */
+.analysis-card{display:block;padding:22px 25px;background:linear-gradient(145deg,#fff 0%,#fbfefc 100%)}
+.analysis-summary-head{display:flex;justify-content:space-between;align-items:flex-start;gap:18px}
+.analysis-summary-head h2{font:700 20px Manrope,sans-serif;letter-spacing:-.55px;margin:7px 0 5px}
+.analysis-summary-head p{font-size:12px;color:#849088;line-height:1.55;margin:0}
+.analysis-status{display:inline-flex;align-items:center;gap:7px;flex:none;padding:7px 10px;border-radius:20px;font-size:8px;font-weight:800;letter-spacing:.65px;white-space:nowrap}
+.analysis-status i{width:6px;height:6px;border-radius:50%;background:currentColor}
+.analysis-status.is-complete{color:#087653;background:#e8f6ee}
+.analysis-status.is-pending{color:#8a7950;background:#fbf6e8}
+.analysis-status.is-running{color:#087f9b;background:#eaf7fa}
+.analysis-summary-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:18px 0 15px}
+.analysis-summary-item{min-width:0;padding:13px 14px;border:1px solid #e8efea;border-radius:10px;background:#fff}
+.analysis-summary-item>small{display:block;font-size:8px;font-weight:800;letter-spacing:.75px;color:#8c9b91}
+.analysis-summary-item>strong{display:block;margin:7px 0 3px;font:800 23px Manrope;color:#183b2c;letter-spacing:-.6px;overflow-wrap:anywhere}
+.analysis-summary-item>span{display:block;font-size:9px;color:#97a49b;line-height:1.4}
+.analysis-time>strong{font-size:13px;letter-spacing:0;line-height:1.5;min-height:35px;display:flex;align-items:center}
+.analysis-summary-footer{display:flex;justify-content:space-between;align-items:center;gap:14px;padding-top:13px;border-top:1px solid #edf1ee}
+.analysis-summary-footer>span{font-size:10px;color:#849088;line-height:1.5}
+@media(max-width:900px){.analysis-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.analysis-card{padding:19px 16px}.analysis-summary-head{flex-direction:column;gap:12px}.analysis-summary-head h2{font-size:18px}.analysis-summary-grid{gap:8px}.analysis-summary-item{padding:12px}.analysis-summary-footer{align-items:stretch;flex-direction:column}.analysis-summary-footer .button{width:100%}}
+@media(max-width:420px){.analysis-summary-grid{grid-template-columns:1fr 1fr}.analysis-summary-item>strong{font-size:20px}}
